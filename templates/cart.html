@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}Bag &amp; Checkout — OrnaTech{% endblock %}
+{% block content %}
+<h1 style="font-size:44px;margin-bottom:24px;">Shopping Bag &amp; Insured Checkout</h1>
+<div id="bag-items" style="margin-bottom:20px;"></div>
+<div class="panel" style="max-width:560px;margin-bottom:20px;">
+  <div style="display:flex;gap:8px;">
+    <input id="coupon-check" class="field mono" placeholder="Coupon Code (e.g. MUHURTHAM5)" />
+    <button class="btn btn-outline" type="button" onclick="checkCoupon()">Apply</button>
+  </div>
+  <p id="coupon-status" class="muted" style="margin:8px 0 0;"></p>
+  <p id="totals-line" class="mono" style="margin:10px 0 0;font-size:13px;"></p>
+</div>
+<form id="co-form" class="panel" style="display:grid;gap:12px;max-width:560px;">
+  <input class="field" name="customerName" required placeholder="Full Name" />
+  <input class="field" name="email" type="email" required placeholder="Email for SNS Order Alert" />
+  <input class="field" name="phone" required placeholder="Phone Number" />
+  <input class="field" name="address" required placeholder="Delivery Address" />
+  <input class="field" name="city" required value="Chennai" />
+  <input class="field" name="state" required value="Tamil Nadu" />
+  <input class="field" name="postalCode" required placeholder="Postal Code" />
+  <select class="field" name="paymentMethod">
+    <option>Showroom Reserve &amp; Insured UPI</option>
+    <option>UPI / NetBanking</option>
+    <option>Credit / Debit Card</option>
+    <option>Cash on Insured Delivery</option>
+  </select>
+  <button class="btn btn-primary" type="submit">Place Order</button>
+  <p id="co-msg" class="muted" style="margin:0;"></p>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+let appliedCode = "";
+let appliedDiscount = 0;
+
+function renderTotals(subtotal) {
+  const taxable = Math.max(0, subtotal - appliedDiscount);
+  const gst = Math.round(taxable * 0.03);
+  const ship = subtotal === 0 ? 0 : (taxable >= 50000 ? 0 : 1500);
+  const total = taxable + gst + ship;
+  document.getElementById("totals-line").textContent =
+    "Subtotal: " + formatInr(subtotal) +
+    (appliedDiscount ? " | Discount: -" + formatInr(appliedDiscount) : "") +
+    " | GST (3%): " + formatInr(gst) +
+    " | Shipping: " + (ship === 0 ? "Free" : formatInr(ship)) +
+    " | Total: " + formatInr(total);
+}
+
+async function checkCoupon() {
+  const code = document.getElementById("coupon-check").value.trim().toUpperCase();
+  const status = document.getElementById("coupon-status");
+  if (!code) { status.textContent = "Enter a coupon code."; return; }
+  try {
+    const res = await apiJson("/api/coupons/validate", { method: "POST", body: JSON.stringify({ code }) });
+    appliedCode = res.coupon.code;
+    appliedDiscount = res.discountInr;
+    status.textContent = appliedCode + " applied — saving " + formatInr(appliedDiscount);
+    loadBag();
+  } catch (err) {
+    appliedCode = "";
+    appliedDiscount = 0;
+    status.textContent = err.message;
+    loadBag();
+  }
+}
+
+async function loadBag() {
+  const el = document.getElementById("bag-items");
+  try {
+    const data = await apiJson("/api/cart");
+    el.innerHTML = "";
+    if (!(data.items || []).length) {
+      el.textContent = "Your bag is empty.";
+      appliedCode = "";
+      appliedDiscount = 0;
+      renderTotals(0);
+      return;
+    }
+    data.items.forEach(item => {
+      const row = document.createElement("div");
+      row.className = "panel";
+      row.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;padding:14px 18px;";
+      const info = document.createElement("span");
+      info.className = "mono";
+      info.textContent = item.product.name + " × " + item.quantity + " — " + formatInr(item.lineTotalInr);
+      const btns = document.createElement("div");
+      btns.style.cssText = "display:flex;gap:6px;";
+      const minus = document.createElement("button");
+      minus.className = "btn btn-outline";
+      minus.type = "button";
+      minus.style.cssText = "height:32px;padding:0 10px;";
+      minus.textContent = "−";
+      minus.onclick = async () => {
+        try {
+          await apiJson("/api/cart/" + encodeURIComponent(item.productId), { method: "PATCH", body: JSON.stringify({ quantity: item.quantity - 1 }) });
+          await refreshBagCount();
+          loadBag();
+        } catch (err) { document.getElementById("co-msg").textContent = err.message; }
+      };
+      const plus = document.createElement("button");
+      plus.className = "btn btn-outline";
+      plus.type = "button";
+      plus.style.cssText = "height:32px;padding:0 10px;";
+      plus.textContent = "+";
+      plus.onclick = async () => {
+        try {
+          await apiJson("/api/cart/" + encodeURIComponent(item.productId), { method: "PATCH", body: JSON.stringify({ quantity: item.quantity + 1 }) });
+          await refreshBagCount();
+          loadBag();
+        } catch (err) { document.getElementById("co-msg").textContent = err.message; }
+      };
+      const del = document.createElement("button");
+      del.className = "btn btn-outline";
+      del.type = "button";
+      del.style.cssText = "height:32px;padding:0 10px;";
+      del.textContent = "Remove";
+      del.onclick = async () => {
+        try {
+          await apiJson("/api/cart/" + encodeURIComponent(item.productId), { method: "DELETE" });
+          await refreshBagCount();
+          loadBag();
+        } catch (err) { document.getElementById("co-msg").textContent = err.message; }
+      };
+      btns.append(minus, plus, del);
+      row.append(info, btns);
+      el.appendChild(row);
+    });
+    renderTotals(data.subtotalInr || 0);
+  } catch (err) {
+    el.textContent = err.message || "Could not load bag.";
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  loadBag();
+  document.getElementById("co-form").onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const payload = Object.fromEntries(fd.entries());
+    payload.couponCode = appliedCode;
+    try {
+      const res = await apiJson("/api/orders", { method: "POST", body: JSON.stringify(payload) });
+      document.getElementById("co-msg").textContent =
+        "Confirmed Order " + res.order.orderId + " — Total " + formatInr(res.order.totalInr) + " (SNS alert logged).";
+      appliedCode = "";
+      appliedDiscount = 0;
+      document.getElementById("coupon-check").value = "";
+      document.getElementById("coupon-status").textContent = "";
+      e.target.reset();
+      await loadBag();
+      await refreshBagCount();
+    } catch (err) {
+      document.getElementById("co-msg").textContent = err.message;
+    }
+  };
+});
+</script>
+{% endblock %}

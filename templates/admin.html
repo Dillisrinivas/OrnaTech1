@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Shop Manager — OrnaTech{% endblock %}
+{% block content %}
+<h1 style="font-size:44px;margin-bottom:16px;">Shop Manager Portal</h1>
+<p class="muted" style="margin-bottom:20px;">Protected by server-side scrypt passcode verification or MANAGER_PASSCODE environment variable.</p>
+<div id="mgr-msg" class="muted" style="margin-bottom:12px;"></div>
+
+<form id="mgr-auth" class="panel" style="max-width:420px;display:grid;gap:12px;">
+  <input id="mgr-user" class="field" placeholder="Display Name (first-run setup)" style="display:none;" />
+  <input id="mgr-pass" type="password" class="field" minlength="6" required placeholder="Manager passcode" />
+  <button id="mgr-submit" class="btn btn-primary" type="submit">Authenticate</button>
+</form>
+
+<section id="mgr-console" style="display:none;margin-top:24px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+    <h2 style="font-size:28px;">Manage Orders &amp; Vault Inventory</h2>
+    <button id="mgr-logout" class="btn btn-outline" type="button">Sign Out</button>
+  </div>
+  <table class="tbl" style="margin-bottom:24px;">
+    <thead><tr><th>Order ID</th><th>Customer</th><th>Total</th><th>Status</th></tr></thead>
+    <tbody id="mgr-orders"></tbody>
+  </table>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+let mgrToken = null;
+
+async function loadMgrOrders() {
+  const data = await apiJson("/api/orders");
+  const tbody = document.getElementById("mgr-orders");
+  tbody.innerHTML = "";
+  (data.orders || []).forEach(o => {
+    const tr = document.createElement("tr");
+    [o.orderId, o.customerName, formatInr(o.totalInr)].forEach(v => {
+      const td = document.createElement("td"); td.textContent = v; tr.appendChild(td);
+    });
+    const tdSel = document.createElement("td");
+    const sel = document.createElement("select");
+    sel.className = "field";
+    sel.style.height = "34px";
+    ["Confirmed", "Quality Check", "Insured Dispatch", "Delivered"].forEach(s => {
+      const opt = document.createElement("option");
+      opt.value = s; opt.textContent = s; opt.selected = o.status === s;
+      sel.appendChild(opt);
+    });
+    sel.onchange = async () => {
+      try {
+        await apiJson("/api/orders/" + encodeURIComponent(o.orderId) + "/status", {
+          method: "PATCH",
+          headers: { Authorization: "Bearer " + mgrToken },
+          body: JSON.stringify({ status: sel.value }),
+        });
+        document.getElementById("mgr-msg").textContent = "Updated " + o.orderId + " to " + sel.value;
+      } catch (err) {
+        document.getElementById("mgr-msg").textContent = err.message;
+      }
+    };
+    tdSel.appendChild(sel);
+    tr.appendChild(tdSel);
+    tbody.appendChild(tr);
+  });
+}
+
+document.addEventListener("DOMContentLoaded", async () => {
+  const msg = document.getElementById("mgr-msg");
+  try {
+    const status = await apiJson("/api/manager/status");
+    if (!status.configured) {
+      document.getElementById("mgr-user").style.display = "block";
+      document.getElementById("mgr-submit").textContent = "Claim & Enter Portal";
+    }
+    document.getElementById("mgr-auth").onsubmit = async (e) => {
+      e.preventDefault();
+      const password = document.getElementById("mgr-pass").value;
+      const username = document.getElementById("mgr-user").value || "Shop Manager";
+      const ep = status.configured ? "/api/manager/login" : "/api/manager/setup";
+      try {
+        const res = await apiJson(ep, { method: "POST", body: JSON.stringify({ password, username }) });
+        mgrToken = res.token;
+        status.configured = true;
+        msg.textContent = "Authenticated as " + res.username + ".";
+        document.getElementById("mgr-auth").style.display = "none";
+        document.getElementById("mgr-console").style.display = "block";
+        loadMgrOrders();
+      } catch (err) {
+        msg.textContent = err.message;
+      }
+    };
+    document.getElementById("mgr-logout").onclick = async () => {
+      if (mgrToken) {
+        await apiJson("/api/manager/logout", { method: "POST", headers: { Authorization: "Bearer " + mgrToken } }).catch(() => {});
+      }
+      mgrToken = null;
+      document.getElementById("mgr-console").style.display = "none";
+      document.getElementById("mgr-auth").style.display = "grid";
+      document.getElementById("mgr-pass").value = "";
+      msg.textContent = "Signed out.";
+    };
+  } catch (err) {
+    msg.textContent = err.message || "Could not load manager status.";
+  }
+});
+</script>
+{% endblock %}

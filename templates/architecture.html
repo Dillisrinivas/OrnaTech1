@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}AWS Architecture Blueprint — OrnaTech{% endblock %}
+{% block content %}
+<h1 style="font-size:44px;margin-bottom:16px;">AWS DynamoDB, IAM, SNS &amp; EC2 Blueprint</h1>
+<div class="panel" style="margin-bottom:24px;">
+  <p class="mono" style="margin:0;">Auth Strategy: EC2 IAM Role &amp; Instance Profile (zero hardcoded keys)</p>
+</div>
+<pre id="bp-json" style="background:#1F1814;color:#F1ECE3;padding:20px;overflow:auto;font-size:12px;"></pre>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  const data = await apiJson("/api/aws-blueprint");
+  document.getElementById("bp-json").textContent = JSON.stringify(data, null, 2);
+});
+</script>
+{% endblock %}

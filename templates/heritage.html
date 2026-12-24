@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Heritage Guide — OrnaTech{% endblock %}
+{% block content %}
+<h1 style="font-size:44px;margin-bottom:24px;">Traditional Motifs &amp; Bridal Lineage</h1>
+<div id="heritage-list" style="display:grid;gap:20px;"></div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  const data = await apiJson("/api/heritage");
+  const el = document.getElementById("heritage-list");
+  (data.chapters || []).forEach(c => {
+    const box = document.createElement("article");
+    box.className = "panel";
+    const meta = document.createElement("div");
+    meta.className = "mono muted";
+    meta.textContent = c.indexLabel + ". " + c.region;
+    const h2 = document.createElement("h2");
+    h2.style.fontSize = "28px";
+    h2.style.marginTop = "6px";
+    h2.textContent = c.title;
+    const p = document.createElement("p");
+    p.textContent = c.summary + " " + c.significance;
+    box.append(meta, h2, p);
+    el.appendChild(box);
+  });
+});
+</script>
+{% endblock %}

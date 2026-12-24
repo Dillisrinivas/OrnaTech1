@@ -1,0 +1,36 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "OrnaTechDynamoDBAccess",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:GetItem",
+        "dynamodb:PutItem",
+        "dynamodb:UpdateItem",
+        "dynamodb:DeleteItem",
+        "dynamodb:Scan",
+        "dynamodb:Query",
+        "dynamodb:BatchGetItem",
+        "dynamodb:DescribeTable"
+      ],
+      "Resource": [
+        "arn:aws:dynamodb:ap-south-1:ACCOUNT_ID:table/ornatech_products",
+        "arn:aws:dynamodb:ap-south-1:ACCOUNT_ID:table/ornatech_users",
+        "arn:aws:dynamodb:ap-south-1:ACCOUNT_ID:table/ornatech_wishlist",
+        "arn:aws:dynamodb:ap-south-1:ACCOUNT_ID:table/ornatech_cart",
+        "arn:aws:dynamodb:ap-south-1:ACCOUNT_ID:table/ornatech_coupons",
+        "arn:aws:dynamodb:ap-south-1:ACCOUNT_ID:table/ornatech_orders",
+        "arn:aws:dynamodb:ap-south-1:ACCOUNT_ID:table/ornatech_sns_notifications"
+      ]
+    },
+    {
+      "Sid": "OrnaTechSNSPublish",
+      "Effect": "Allow",
+      "Action": [
+        "sns:Publish"
+      ],
+      "Resource": "arn:aws:sns:ap-south-1:ACCOUNT_ID:ornatech-order-events"
+    }
+  ]
+}

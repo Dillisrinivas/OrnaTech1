@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}OrnaTech — South Indian Bridal Temple Gold{% endblock %}
+{% block content %}
+<section style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:16px;margin-bottom:28px;">
+  <div>
+    <p class="muted" style="color:var(--gold);margin:0;">22K BIS Hallmarked · South Indian Bridal House</p>
+    <h1 style="font-size:48px;line-height:1.08;margin-top:6px;">Heirloom Temple Gold, Curated for Your Muhurtham</h1>
+  </div>
+  <a class="btn btn-outline" href="{{ url_for('page_quiz') }}">Take Heritage Quiz</a>
+</section>
+
+<div class="panel" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px;">
+  <input id="q-search" class="field" style="flex:1;min-width:200px;" placeholder="Search haram, jhumka, Nagercoil…" />
+  <select id="q-cat" class="field" style="width:200px;">
+    <option value="All">All Categories</option>
+    <option>Haram &amp; Necklaces</option>
+    <option>Jhumkas</option>
+    <option>Oddiyanam</option>
+    <option>Headpieces</option>
+    <option>Vanki &amp; Bangles</option>
+    <option>Bridal Sets</option>
+  </select>
+  <button class="btn btn-primary" type="button" onclick="loadProducts()">Filter</button>
+</div>
+
+<p id="catalog-msg" class="muted" style="margin:0 0 16px;"></p>
+<div id="catalog-grid" class="grid-3"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function loadProducts() {
+  const msg = document.getElementById("catalog-msg");
+  const grid = document.getElementById("catalog-grid");
+  try {
+    const search = document.getElementById("q-search").value.trim();
+    const cat = document.getElementById("q-cat").value;
+    const qs = new URLSearchParams({ search, category: cat });
+    const data = await apiJson("/api/products?" + qs.toString());
+    grid.innerHTML = "";
+    msg.textContent = "Showing " + (data.total || 0) + " piece(s).";
+    (data.products || []).forEach(p => {
+      const card = document.createElement("article");
+      card.className = "card";
+      if (p.imageUrl) {
+        const img = document.createElement("img");
+        img.className = "card-img";
+        img.src = p.imageUrl;
+        img.alt = p.name;
+        img.referrerPolicy = "no-referrer";
+        card.appendChild(img);
+      }
+      const body = document.createElement("div");
+      body.className = "card-body";
+      const meta = document.createElement("div");
+      meta.className = "muted";
+      meta.textContent = p.category + " · " + Number(p.weightGrams).toFixed(1) + " g";
+      const title = document.createElement("h3");
+      title.style.fontSize = "24px";
+      title.textContent = p.name;
+      const sub = document.createElement("p");
+      sub.className = "muted";
+      sub.style.margin = "0";
+      sub.textContent = p.subtitle;
+      const row = document.createElement("div");
+      row.style.cssText = "margin-top:auto;padding-top:12px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--sand);";
+      const price = document.createElement("span");
+      price.className = "mono";
+      price.textContent = formatInr(p.priceInr);
+      const actions = document.createElement("div");
+      actions.style.cssText = "display:flex;gap:8px;";
+      const wishBtn = document.createElement("button");
+      wishBtn.className = "btn btn-outline";
+      wishBtn.type = "button";
+      wishBtn.style.cssText = "height:34px;padding:0 10px;";
+      wishBtn.textContent = "Save";
+      wishBtn.onclick = async () => {
+        try {
+          const res = await apiJson("/api/wishlist/toggle", { method: "POST", body: JSON.stringify({ productId: p.productId }) });
+          wishBtn.textContent = res.saved ? "Saved" : "Save";
+          msg.textContent = res.saved ? "Saved " + p.name + " to wishlist." : "Removed " + p.name + " from wishlist.";
+        } catch (err) {
+          msg.textContent = err.message;
+        }
+      };
+      const bagBtn = document.createElement("button");
+      bagBtn.className = "btn btn-primary";
+      bagBtn.type = "button";
+      bagBtn.style.cssText = "height:34px;padding:0 12px;";
+      bagBtn.textContent = p.stock > 0 ? "Add to Bag" : "Sold Out";
+      bagBtn.disabled = p.stock <= 0;
+      bagBtn.onclick = async () => {
+        try {
+          await apiJson("/api/cart", { method: "POST", body: JSON.stringify({ productId: p.productId, quantity: 1 }) });
+          await refreshBagCount();
+          msg.textContent = "Added " + p.name + " to bag.";
+        } catch (err) {
+          msg.textContent = err.message;
+        }
+      };
+      actions.append(wishBtn, bagBtn);
+      row.append(price, actions);
+      body.append(meta, title, sub, row);
+      card.appendChild(body);
+      grid.appendChild(card);
+    });
+  } catch (err) {
+    msg.textContent = err.message || "Could not load catalog.";
+  }
+}
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("q-search").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") loadProducts();
+  });
+  loadProducts();
+});
+</script>
+{% endblock %}

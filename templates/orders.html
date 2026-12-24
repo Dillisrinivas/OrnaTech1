@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Orders &amp; SNS Alerts — OrnaTech{% endblock %}
+{% block content %}
+<h1 style="font-size:44px;margin-bottom:20px;">Orders &amp; Amazon SNS Alerts</h1>
+<h2 style="font-size:26px;margin-bottom:10px;">Recent Orders</h2>
+<table class="tbl"><thead><tr><th>Order ID</th><th>Customer</th><th>City</th><th>Status</th><th>Total</th></tr></thead><tbody id="orders-body"></tbody></table>
+<h2 style="font-size:26px;margin:32px 0 10px;">SNS Notification Log</h2>
+<table class="tbl"><thead><tr><th>Event</th><th>Subject</th><th>Recipient</th><th>Mode</th></tr></thead><tbody id="sns-body"></tbody></table>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  const ord = await apiJson("/api/orders");
+  const ob = document.getElementById("orders-body");
+  (ord.orders || []).forEach(o => {
+    const tr = document.createElement("tr");
+    [o.orderId, o.customerName, o.city, o.status, formatInr(o.totalInr)].forEach(v => {
+      const td = document.createElement("td"); td.textContent = v; tr.appendChild(td);
+    });
+    ob.appendChild(tr);
+  });
+  const sns = await apiJson("/api/notifications");
+  const sb = document.getElementById("sns-body");
+  (sns.notifications || []).forEach(n => {
+    const tr = document.createElement("tr");
+    [n.eventType, n.subject, n.recipient, n.deliveryMode].forEach(v => {
+      const td = document.createElement("td"); td.textContent = v; tr.appendChild(td);
+    });
+    sb.appendChild(tr);
+  });
+});
+</script>
+{% endblock %}

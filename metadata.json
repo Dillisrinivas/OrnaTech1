@@ -1,0 +1,6 @@
+{
+  "name": "OrnaTech Jewellery Shop",
+  "description": "Heirloom South Indian bridal temple jewelry boutique featuring curated 22K gold collections, traditional craft lore, interactive heritage quiz coupons, wishlist, cart, insured checkout, and AWS DynamoDB/SNS/EC2 architecture.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

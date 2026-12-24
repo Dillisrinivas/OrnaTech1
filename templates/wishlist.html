@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Wishlist — OrnaTech{% endblock %}
+{% block content %}
+<h1 style="font-size:44px;margin-bottom:10px;">Your Bridal Wishlist</h1>
+<p id="wish-msg" class="muted" style="margin:0 0 20px;"></p>
+<div id="wish-grid" class="grid-3"></div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function loadWish() {
+  const msg = document.getElementById("wish-msg");
+  const grid = document.getElementById("wish-grid");
+  try {
+    const data = await apiJson("/api/wishlist");
+    grid.innerHTML = "";
+    if (!(data.products || []).length) {
+      msg.textContent = "No pieces saved yet.";
+      return;
+    }
+    msg.textContent = data.products.length + " saved piece(s).";
+    data.products.forEach(p => {
+      const card = document.createElement("article");
+      card.className = "card";
+      if (p.imageUrl) {
+        const img = document.createElement("img");
+        img.className = "card-img";
+        img.src = p.imageUrl;
+        img.alt = p.name;
+        img.referrerPolicy = "no-referrer";
+        card.appendChild(img);
+      }
+      const body = document.createElement("div");
+      body.className = "card-body";
+      const h = document.createElement("h3");
+      h.style.fontSize = "24px";
+      h.textContent = p.name;
+      const price = document.createElement("p");
+      price.className = "mono";
+      price.style.margin = "0";
+      price.textContent = formatInr(p.priceInr);
+      const actions = document.createElement("div");
+      actions.style.cssText = "display:flex;gap:8px;margin-top:auto;padding-top:12px;";
+      const removeBtn = document.createElement("button");
+      removeBtn.className = "btn btn-outline";
+      removeBtn.type = "button";
+      removeBtn.textContent = "Remove";
+      removeBtn.onclick = async () => {
+        try {
+          await apiJson("/api/wishlist/toggle", { method: "POST", body: JSON.stringify({ productId: p.productId }) });
+          loadWish();
+        } catch (err) { msg.textContent = err.message; }
+      };
+      const moveBtn = document.createElement("button");
+      moveBtn.className = "btn btn-primary";
+      moveBtn.type = "button";
+      moveBtn.disabled = p.stock <= 0;
+      moveBtn.textContent = p.stock > 0 ? "Move to Bag" : "Sold Out";
+      moveBtn.onclick = async () => {
+        try {
+          await apiJson("/api/cart", { method: "POST", body: JSON.stringify({ productId: p.productId, quantity: 1 }) });
+          await refreshBagCount();
+          msg.textContent = "Added " + p.name + " to bag.";
+        } catch (err) { msg.textContent = err.message; }
+      };
+      actions.append(removeBtn, moveBtn);
+      body.append(h, price, actions);
+      card.appendChild(body);
+      grid.appendChild(card);
+    });
+  } catch (err) {
+    msg.textContent = err.message || "Could not load wishlist.";
+  }
+}
+document.addEventListener("DOMContentLoaded", loadWish);
+</script>
+{% endblock %}

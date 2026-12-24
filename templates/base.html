@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}OrnaTech Jewellery Shop{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="{{ url_for('page_home') }}">OrnaTech</a>
+      <nav class="navlinks">
+        <a href="{{ url_for('page_home') }}" class="{{ 'active' if active_page == 'home' else '' }}">Collection</a>
+        <a href="{{ url_for('page_heritage') }}" class="{{ 'active' if active_page == 'heritage' else '' }}">Heritage</a>
+        <a href="{{ url_for('page_quiz') }}" class="{{ 'active' if active_page == 'quiz' else '' }}">Quiz</a>
+        <a href="{{ url_for('page_wishlist') }}" class="{{ 'active' if active_page == 'wishlist' else '' }}">Wishlist</a>
+        <a href="{{ url_for('page_orders') }}" class="{{ 'active' if active_page == 'orders' else '' }}">Orders</a>
+      </nav>
+      <a class="btn btn-primary mono" href="{{ url_for('page_cart') }}">Bag (<span id="nav-bag-count">0</span>)</a>
+    </div>
+  </header>
+
+  <main class="container" style="padding-top: 40px;">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px;align-items:center;">
+      <div>
+        <div class="brand" style="font-size:22px;">OrnaTech</div>
+        <div class="muted">South Indian Bridal Temple Jewellery · Mode: {{ mode }}</div>
+      </div>
+      <div style="display:flex;gap:20px;font-size:13px;">
+        <a href="{{ url_for('page_admin') }}" style="color:var(--crimson);">Shop Manager</a>
+        <a href="{{ url_for('page_architecture') }}" style="color:var(--muted);">AWS Blueprint</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
